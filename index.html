@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CustomsCheck IN — Indian Customs CHA Checklist Auditor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">
+          IN
+        </div>
+        <div>
+          <h1 class="font-bold text-base tracking-tight text-white">CustomsCheck IN</h1>
+          <p class="text-xs text-slate-400">Pre-ICEGATE CHA Checklist Auditor</p>
+        </div>
+      </div>
+      <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+        Zero Data Retention
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-10">
+
+    <!-- Hero -->
+    <div class="text-center max-w-2xl mx-auto mb-8">
+      <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
+        Catch Shipping Bill &amp; BoE Checklist Errors <span class="text-emerald-400">Before ICEGATE Filing</span>
+      </h2>
+      <p class="text-slate-400 text-sm sm:text-base">
+        Cross-check your CHA's draft Checklist (Visual IMPEX / Logi-Sys) against your Commercial Invoice &amp; Packing List in 15 seconds. Catch missed <strong>RoDTEP (RODTEPY)</strong> flags, <strong>SB005</strong> invoice typos, <strong>CIF/FOB</strong> math errors, and <strong>CBIC Circular 55/2020</strong> Faceless Assessment queries.
+      </p>
+    </div>
+
+    <!-- Mode Toggle -->
+    <div class="flex justify-center mb-6">
+      <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800">
+        <button id="btnExport" onclick="setMode('EXPORT_SHIPPING_BILL')"
+          class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 transition">
+          Export (Shipping Bill Checklist)
+        </button>
+        <button id="btnImport" onclick="setMode('IMPORT_BILL_OF_ENTRY')"
+          class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition">
+          Import (Bill of Entry Checklist)
+        </button>
+      </div>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl mb-8">
+      <form id="auditForm" class="space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+          <!-- Commercial Invoice -->
+          <label class="block border-2 border-dashed border-slate-700 hover:border-emerald-500/60 rounded-xl p-4 cursor-pointer transition bg-slate-950/50">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1">1. Required</span>
+            <span class="block text-sm font-semibold text-white mb-1">Commercial Invoice (PDF)</span>
+            <span id="invoiceName" class="block text-xs text-slate-400 truncate">Click to select PDF</span>
+            <input type="file" id="invoiceFile" accept=".pdf" class="hidden" onchange="updateName('invoiceFile', 'invoiceName')" />
+          </label>
+
+          <!-- CHA Checklist -->
+          <label class="block border-2 border-dashed border-slate-700 hover:border-emerald-500/60 rounded-xl p-4 cursor-pointer transition bg-slate-950/50">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1">2. Required</span>
+            <span id="checklistLabel" class="block text-sm font-semibold text-white mb-1">Shipping Bill Checklist (PDF)</span>
+            <span id="checklistName" class="block text-xs text-slate-400 truncate">Click to select PDF</span>
+            <input type="file" id="checklistFile" accept=".pdf" class="hidden" onchange="updateName('checklistFile', 'checklistName')" />
+          </label>
+
+          <!-- Packing List -->
+          <label class="block border-2 border-dashed border-slate-700 hover:border-slate-500 rounded-xl p-4 cursor-pointer transition bg-slate-950/50">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">3. Optional</span>
+            <span class="block text-sm font-semibold text-white mb-1">Packing List (PDF)</span>
+            <span id="packingName" class="block text-xs text-slate-400 truncate">Click to select PDF</span>
+            <input type="file" id="packingFile" accept=".pdf" class="hidden" onchange="updateName('packingFile', 'packingName')" />
+          </label>
+        </div>
+
+        <!-- Privacy Banner -->
+        <div class="flex items-center gap-2 text-xs text-slate-400 bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2">
+          <span class="text-emerald-400 font-bold">&#128274;</span>
+          <span><strong>Zero Data Retention:</strong> PDFs are audited strictly in memory and immediately discarded. Nothing is saved to disk or used for AI training.</span>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button type="submit" id="runBtn"
+            class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 px-6 rounded-xl transition text-sm">
+            Run Pre-ICEGATE Audit
+          </button>
+          <button type="button" onclick="runSampleDemo()"
+            class="sm:w-auto bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 px-5 rounded-xl border border-slate-700 transition text-sm">
+            &#9889; 1-Click Sample Audit
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingBox" class="hidden text-center py-12">
+      <div class="inline-block w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+      <p class="text-sm text-slate-300 font-medium">Auditing IEC/GSTIN, RoDTEP flags, CBIC 55/2020 qualifiers &amp; valuation math...</p>
+    </div>
+
+    <!-- Error State -->
+    <div id="errorBox" class="hidden bg-red-950/50 border border-red-500/40 text-red-200 rounded-xl p-4 mb-6 text-sm"></div>
+
+    <!-- Results Container -->
+    <div id="resultsBox" class="hidden space-y-6">
+
+      <!-- Verdict Banner -->
+      <div id="verdictBanner" class="rounded-2xl p-6 border">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3">
+          <div>
+            <span id="statusBadge" class="inline-block text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2"></span>
+            <h3 id="verdictTitle" class="text-xl font-bold text-white">Audit Complete</h3>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-slate-400 uppercase tracking-wider">Risk Score</div>
+            <div id="riskScore" class="text-3xl font-extrabold"></div>
+          </div>
+        </div>
+        <p id="execSummary" class="text-sm text-slate-200 leading-relaxed"></p>
+      </div>
+
+      <!-- Issues List -->
+      <div>
+        <h4 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3">Flagged Errors &amp; Warnings</h4>
+        <div id="issuesList" class="space-y-3"></div>
+      </div>
+
+      <!-- Passed Checks -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h4 class="text-sm font-bold uppercase tracking-wider text-emerald-400 mb-3">Passed Compliance Checks</h4>
+        <ul id="passedList" class="space-y-1.5 text-sm text-slate-300"></ul>
+      </div>
+
+      <!-- Ready-to-Send CHA Correction Message -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="text-sm font-bold uppercase tracking-wider text-sky-400">Ready-to-Send CHA Correction Message</h4>
+          <button onclick="copyChaEmail()" id="copyBtn"
+            class="text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 px-3 py-1.5 rounded-lg font-semibold transition">
+            Copy for Email / WhatsApp
+          </button>
+        </div>
+        <pre id="chaEmailText" class="whitespace-pre-wrap font-sans text-sm text-slate-200 bg-slate-950 p-4 rounded-xl border border-slate-800"></pre>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    let currentMode = "EXPORT_SHIPPING_BILL";
+
+    function setMode(mode) {
+      currentMode = mode;
+      const btnExport = document.getElementById("btnExport");
+      const btnImport = document.getElementById("btnImport");
+      const checklistLabel = document.getElementById("checklistLabel");
+
+      if (mode === "EXPORT_SHIPPING_BILL") {
+        btnExport.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 transition";
+        btnImport.className = "px-4 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition";
+        checklistLabel.textContent = "Shipping Bill Checklist (PDF)";
+      } else {
+        btnImport.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 transition";
+        btnExport.className = "px-4 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition";
+        checklistLabel.textContent = "Bill of Entry Checklist (PDF)";
+      }
+    }
+
+    function updateName(inputId, labelId) {
+      const file = document.getElementById(inputId).files[0];
+      document.getElementById(labelId).textContent = file ? file.name : "Click to select PDF";
+    }
+
+    async function runSampleDemo() {
+      showLoading(true);
+      try {
+        const fd = new FormData();
+        fd.append("filing_mode", currentMode);
+        const res = await fetch("/api/sample-audit", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Sample audit failed");
+        renderReport(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    document.getElementById("auditForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inv = document.getElementById("invoiceFile").files[0];
+      const chk = document.getElementById("checklistFile").files[0];
+      const pkg = document.getElementById("packingFile").files[0];
+
+      if (!inv || !chk) {
+        showError("Please upload both the Commercial Invoice PDF and the CHA Checklist PDF (or click '1-Click Sample Audit').");
+        return;
+      }
+
+      showLoading(true);
+      try {
+        const fd = new FormData();
+        fd.append("filing_mode", currentMode);
+        fd.append("invoice_pdf", inv);
+        fd.append("checklist_pdf", chk);
+        if (pkg) fd.append("packing_list_pdf", pkg);
+
+        const res = await fetch("/api/audit", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Audit failed");
+        renderReport(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        showLoading(false);
+      }
+    });
+
+    function showLoading(isLoading) {
+      document.getElementById("loadingBox").classList.toggle("hidden", !isLoading);
+      if (isLoading) {
+        document.getElementById("errorBox").classList.add("hidden");
+        document.getElementById("resultsBox").classList.add("hidden");
+      }
+    }
+
+    function showError(msg) {
+      const box = document.getElementById("errorBox");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    function renderReport(data) {
+      const box = document.getElementById("resultsBox");
+      box.classList.remove("hidden");
+
+      const banner = document.getElementById("verdictBanner");
+      const badge = document.getElementById("statusBadge");
+      const scoreEl = document.getElementById("riskScore");
+
+      if (data.overall_status === "REJECT_HOLD_FILING") {
+        banner.className = "rounded-2xl p-6 border bg-red-950/40 border-red-500/40";
+        badge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2 bg-red-500/20 text-red-300 border border-red-500/30";
+        badge.textContent = "HOLD FILING — CRITICAL ERRORS";
+        scoreEl.className = "text-3xl font-extrabold text-red-400";
+      } else if (data.overall_status === "NEEDS_CORRECTION") {
+        banner.className = "rounded-2xl p-6 border bg-amber-950/40 border-amber-500/40";
+        badge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2 bg-amber-500/20 text-amber-300 border border-amber-500/30";
+        badge.textContent = "NEEDS CORRECTION";
+        scoreEl.className = "text-3xl font-extrabold text-amber-400";
+      } else {
+        banner.className = "rounded-2xl p-6 border bg-emerald-950/40 border-emerald-500/40";
+        badge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+        badge.textContent = "READY FOR ICEGATE";
+        scoreEl.className = "text-3xl font-extrabold text-emerald-400";
+      }
+
+      scoreEl.textContent = `${data.risk_score}/100`;
+      document.getElementById("execSummary").textContent = data.executive_summary;
+
+      const issuesList = document.getElementById("issuesList");
+      issuesList.innerHTML = "";
+      if (!data.issues.length) {
+        issuesList.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-sm text-emerald-400">No mismatches or compliance blockers detected.</div>`;
+      } else {
+        data.issues.forEach(issue => {
+          const sevColor =
+            issue.severity === "CRITICAL" ? "bg-red-500/20 text-red-300 border-red-500/30" :
+            issue.severity === "HIGH_FINANCIAL_RISK" ? "bg-amber-500/20 text-amber-300 border-amber-500/30" :
+            "bg-sky-500/20 text-sky-300 border-sky-500/30";
+
+          issuesList.innerHTML += `
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="font-bold text-white text-sm">${issue.field_name}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${sevColor}">${issue.severity.replaceAll("_", " ")}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-950 p-3 rounded-lg border border-slate-800 mb-3">
+                <div><span class="text-slate-400">Invoice / Packing List:</span> <span class="text-slate-100 font-medium">${issue.invoice_value}</span></div>
+                <div><span class="text-slate-400">CHA Checklist:</span> <span class="text-red-300 font-medium">${issue.checklist_value}</span></div>
+              </div>
+              <p class="text-xs text-slate-300 mb-1.5"><strong class="text-slate-100">Impact:</strong> ${issue.impact}</p>
+              <p class="text-xs text-emerald-300"><strong>Fix:</strong> ${issue.fix_instruction}</p>
+            </div>
+          `;
+        });
+      }
+
+      const passedList = document.getElementById("passedList");
+      passedList.innerHTML = data.passed_checks.map(c => `<li><span class="text-emerald-400 mr-2">&#10003;</span>${c}</li>`).join("");
+
+      document.getElementById("chaEmailText").textContent = data.cha_correction_email;
+      box.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function copyChaEmail() {
+      const txt = document.getElementById("chaEmailText").textContent;
+      navigator.clipboard.writeText(txt);
+      const btn = document.getElementById("copyBtn");
+      btn.textContent = "Copied!";
+      setTimeout(() => btn.textContent = "Copy for Email / WhatsApp", 2000);
+    }
+  </script>
+</body>
+</html>
